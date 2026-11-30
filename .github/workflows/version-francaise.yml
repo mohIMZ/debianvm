@@ -1,0 +1,43 @@
+name: Version francaise du site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Construire l'interface (sans l'image Debian)
+        run: |
+          npm ci
+          npm run build
+        env:
+          LTHT_SKIP_IMAGE_COPY: "1"
+
+      - name: Recuperer le site publie (branche gh-pages)
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+
+      - name: Remplacer l'interface en gardant la machine Debian (image/)
+        run: |
+          cd site
+          find . -mindepth 1 -maxdepth 1 ! -name image ! -name .git ! -name .nojekyll ! -name CNAME -exec rm -rf {} +
+          cp -r ../dist/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Interface en francais" || echo "Rien a changer"
+          git push
