@@ -19,7 +19,7 @@ const STATUS_UNLINKED = 4;
  */
 export function applyV86Fixes(emulator) {
     const fs = emulator.fs9p;
-    if(!fs) throw new Error("applyV86Fixes: emulator.fs9p chưa sẵn sàng");
+    if(!fs) throw new Error("applyV86Fixes : emulator.fs9p pas encore prêt");
     if(fs.__lthtFixed) return;
     fs.__lthtFixed = true;
 

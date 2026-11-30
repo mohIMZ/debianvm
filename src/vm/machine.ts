@@ -83,11 +83,11 @@ export class Machine extends EventTarget {
         const detail: Record<string, number> = {};
         const mark = (k: string) => { detail[k] = Math.round(performance.now() - t0); };
         try {
-            this.setStatus("loading", "Đang đọc thông tin ảnh đĩa...");
+            this.setStatus("loading", "Lecture des informations du disque...");
             await this.loadSettings();
             const res = await fetch(IMAGE_URL + "manifest.json", { cache: "no-cache" }).catch(() => null)
                 || await caches.match(IMAGE_URL + "manifest.json").catch(() => undefined);
-            if(!res || !res.ok) throw new Error("Không tải được image/manifest.json. Đã dựng ảnh bằng image/build-image.sh chưa?");
+            if(!res || !res.ok) throw new Error("Impossible de charger image/manifest.json.");
             this.manifest = await res.json();
             mark("manifest");
             idb.requestPersistentStorage();
@@ -103,7 +103,7 @@ export class Machine extends EventTarget {
             mark("emulator-loaded");
 
             if(!cold) {
-                this.setStatus("restoring", "Đang khôi phục máy từ ảnh chụp...");
+                this.setStatus("restoring", "Restauration de la machine...");
                 let state: ArrayBuffer;
                 try {
                     state = await gunzip(snap!);
@@ -111,7 +111,7 @@ export class Machine extends EventTarget {
                     await this.emulator.restore_state(state);
                     mark("restore-state");
                 } catch(e) {
-                    console.warn("Ảnh chụp hỏng, khởi động lại từ đầu", e);
+                    console.warn("Instantané endommagé, redémarrage complet", e);
                     await idb.del("kv", this.snapshotKey);
                     location.reload();
                     return;
@@ -127,14 +127,14 @@ export class Machine extends EventTarget {
                 // Terminal mới mở chưa có gì: nhờ bash vẽ lại dấu nhắc (Ctrl+L).
                 this.writeConsole("\x0c");
                 this.bootStats = { mode: "restore", totalMs: Math.round(performance.now() - t0), detail };
-                this.setStatus("ready", `Sẵn sàng (khôi phục ${(this.bootStats.totalMs / 1000).toFixed(1)} s` +
-                    (n ? `, áp ${n} thay đổi đã lưu` : "") + ")");
+                this.setStatus("ready", `Prête (restaurée en ${(this.bootStats.totalMs / 1000).toFixed(1)} s` +
+                    (n ? `, ${n} modification(s) enregistrée(s) appliquée(s)` : "") + ")");
             } else {
-                this.setStatus("booting", "Đang khởi động Debian (lần đầu, có thể mất 30-90 giây)...");
+                this.setStatus("booting", "Démarrage de Debian (première fois : 30 à 90 secondes)...");
                 await this.emulator.run();
                 const ready = this.waitSerial(/LTHT_READY/);
                 const timeout = sleep(300000).then(() => null);
-                if(!await Promise.race([ready, timeout])) throw new Error("Hết thời gian chờ máy ảo khởi động");
+                if(!await Promise.race([ready, timeout])) throw new Error("Délai de démarrage de la machine dépassé");
                 mark("boot");
                 this.sendAgent("time " + Math.floor(Date.now() / 1000));
                 this.resize(...this.size);
@@ -145,8 +145,8 @@ export class Machine extends EventTarget {
                 const n = await this.persist.apply();
                 mark("apply-changes");
                 this.bootStats = { mode: "cold", totalMs: Math.round(performance.now() - t0), detail };
-                this.setStatus("ready", `Sẵn sàng (khởi động lần đầu ${(this.bootStats.totalMs / 1000).toFixed(1)} s` +
-                    (n ? `, áp ${n} thay đổi đã lưu` : "") + "). Lần sau sẽ mở nhanh hơn nhiều.");
+                this.setStatus("ready", `Prête (premier démarrage en ${(this.bootStats.totalMs / 1000).toFixed(1)} s` +
+                    (n ? `, ${n} modification(s) enregistrée(s) appliquée(s)` : "") + "). La prochaine ouverture sera beaucoup plus rapide.");
             }
             console.info("[ltht] boot", this.bootStats);
             this.persist.start(3000);
@@ -193,11 +193,11 @@ export class Machine extends EventTarget {
             if(!e || !e.total) return;
             const name = String(e.file_name || "").split("/").pop()?.split("?")[0];
             if(this.status.phase === "ready") return;
-            this.setStatus(this.status.phase, `Đang tải ${name}... ${(e.loaded / 1e6).toFixed(1)}/${(e.total / 1e6).toFixed(1)} MB`,
+            this.setStatus(this.status.phase, `Téléchargement de ${name}... ${(e.loaded / 1e6).toFixed(1)}/${(e.total / 1e6).toFixed(1)} Mo`,
                 e.loaded / e.total);
         });
         emu.add_listener("download-error", (e: any) => {
-            this.setStatus("error", "Lỗi tải tệp ảnh: " + (e && e.file_name || "") + ". Kiểm tra kết nối mạng.");
+            this.setStatus("error", "Erreur de téléchargement : " + (e && e.file_name || "") + ". Vérifiez la connexion Internet.");
         });
         emu.add_listener("virtio-console0-output-bytes", (bytes: Uint8Array) => {
             if(this.listenerCount > 0) {
@@ -266,7 +266,7 @@ export class Machine extends EventTarget {
     // ---- ảnh chụp ----
 
     async takeSnapshot() {
-        this.setStatus("snapshot", "Đang lưu ảnh chụp máy để lần sau mở nhanh...");
+        this.setStatus("snapshot", "Enregistrement de l'instantané pour un démarrage plus rapide...");
         this.holdInput = [];
         try {
             this.sendAgent("drop");
@@ -281,7 +281,7 @@ export class Machine extends EventTarget {
             await idb.put("kv", this.snapshotKey, blob);
             console.info(`[ltht] snapshot ${(state.byteLength / 1e6).toFixed(0)} MB -> ${(blob.size / 1e6).toFixed(1)} MB`);
         } catch(e) {
-            console.warn("Không lưu được ảnh chụp (có thể do hết dung lượng lưu trữ)", e);
+            console.warn("Impossible d'enregistrer l'instantané (espace de stockage insuffisant ?)", e);
             if(this.emulator) await this.emulator.run();
         } finally {
             const held = this.holdInput || [];

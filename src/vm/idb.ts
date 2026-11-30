@@ -21,7 +21,7 @@ export function openDB(): Promise<IDBDatabase> {
             };
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error);
-            req.onblocked = () => reject(new Error("IndexedDB bị chặn bởi một tab khác"));
+            req.onblocked = () => reject(new Error("IndexedDB est bloqué par un autre onglet"));
         });
     }
     return dbPromise;
@@ -89,7 +89,7 @@ function done(tx: IDBTransaction): Promise<void> {
     return new Promise((resolve, reject) => {
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error || new Error("Giao dịch IndexedDB bị huỷ"));
+        tx.onabort = () => reject(tx.error || new Error("Transaction IndexedDB annulée"));
     });
 }
 

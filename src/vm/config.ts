@@ -24,7 +24,7 @@ export const PUBLIC_RELAY = "wss://relay.widgetry.org/";
 
 export const DEFAULT_SETTINGS: MachineSettings = {
     memoryMB: 512,
-    networkRelay: PUBLIC_RELAY,
+    networkRelay: "",   // réseau coupé par défaut (usage en classe)
 };
 
 export interface ImageManifest {
