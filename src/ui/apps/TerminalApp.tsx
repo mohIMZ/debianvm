@@ -124,23 +124,23 @@ export function TerminalApp() {
     return (
         <div className="app-terminal">
             <div className="toolbar small">
-                <button onClick={() => copySelection(termRef.current!)} title="Sao chép (Ctrl+Shift+C)">Sao chép</button>
-                <button onClick={() => pasteInto(termRef.current!)} title="Dán (Ctrl+Shift+V)">Dán</button>
+                <button onClick={() => copySelection(termRef.current!)} title="Copier (Ctrl+Maj+C)">Copier</button>
+                <button onClick={() => pasteInto(termRef.current!)} title="Coller (Ctrl+Maj+V)">Coller</button>
                 <span className="sep" />
-                <button onClick={() => zoom(-1)} title="Chữ nhỏ hơn (Ctrl+-)">A−</button>
+                <button onClick={() => zoom(-1)} title="Texte plus petit (Ctrl+-)">A−</button>
                 <span className="muted">{prefs.termFontSize}px</span>
-                <button onClick={() => zoom(1)} title="Chữ lớn hơn (Ctrl+=)">A+</button>
+                <button onClick={() => zoom(1)} title="Texte plus grand (Ctrl+=)">A+</button>
                 <span className="sep" />
-                <button onClick={() => { machine.writeConsole("\x03"); termRef.current?.focus(); }} title="Gửi Ctrl+C (ngắt chương trình)">Ctrl+C</button>
-                <button onClick={() => { machine.writeConsole("\x04"); termRef.current?.focus(); }} title="Gửi Ctrl+D (hết dữ liệu vào / EOF)">Ctrl+D</button>
+                <button onClick={() => { machine.writeConsole("\x03"); termRef.current?.focus(); }} title="Envoyer Ctrl+C (interrompre le programme)">Ctrl+C</button>
+                <button onClick={() => { machine.writeConsole("\x04"); termRef.current?.focus(); }} title="Envoyer Ctrl+D (fin de saisie / EOF)">Ctrl+D</button>
                 <span className="grow" />
-                <span className="muted" title="Kích thước terminal (cột x dòng) - stty size trong Linux trả về giá trị này">{size}</span>
+                <span className="muted" title="Taille du terminal (colonnes x lignes), donnée par stty size sous Linux">{size}</span>
             </div>
             <div className="term-host" ref={host} onClick={() => termRef.current?.focus()} />
             {busy && (
                 <div className="term-overlay">
                     <div className="spinner" />
-                    <div>{status.message || "Đang chuẩn bị máy ảo..."}</div>
+                    <div>{status.message || "Préparation de la machine..."}</div>
                     {status.progress !== undefined && <progress value={status.progress} max={1} />}
                 </div>
             )}
@@ -159,7 +159,7 @@ async function pasteInto(term: Terminal) {
         const text = await navigator.clipboard.readText();
         if(text) term.paste(text);
     } catch {
-        alert("Trình duyệt chặn đọc clipboard. Hãy dùng Ctrl+Shift+V hoặc chuột phải > Dán trong terminal.");
+        alert("Le navigateur bloque le presse-papiers. Utilisez Ctrl+Maj+V ou clic droit > Coller dans le terminal.");
     }
     term.focus();
 }

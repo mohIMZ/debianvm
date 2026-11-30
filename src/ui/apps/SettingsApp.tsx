@@ -25,10 +25,10 @@ export function SettingsApp() {
 
     async function applyVm() {
         if(relay && !/^(wss?|wisps?):\/\/|^fetch(:\/\/.*)?$/.test(relay)) {
-            alert("URL mạng phải bắt đầu bằng wss://, ws://, wisp://, wisps:// hoặc là \"fetch\"");
+            alert("L'URL réseau doit commencer par wss://, ws://, wisp://, wisps:// ou valoir \"fetch\"");
             return;
         }
-        if(!confirm("Cần khởi động lại máy ảo để áp dụng. Tệp của bạn được giữ nguyên. Tiếp tục?")) return;
+        if(!confirm("La machine doit redémarrer pour appliquer. Vos fichiers sont conservés. Continuer ?")) return;
         await machine.saveNow();
         await machine.saveSettings({ memoryMB: mem, networkRelay: relay.trim() });
         location.reload();
@@ -44,23 +44,23 @@ export function SettingsApp() {
     async function importHome() {
         const items = await pickFiles({ accept: ".zip,application/zip" });
         if(!items.length) return;
-        const overwrite = confirm(`Giải nén "${items[0].file.name}" vào thư mục nhà (${HOME}).\n\nOK = ghi đè tệp trùng tên, Huỷ = giữ tệp đang có`);
+        const overwrite = confirm(`Décompresser "${items[0].file.name}" dans le dossier personnel (${HOME}).\n\nOK = remplacer les fichiers de même nom, Annuler = garder les fichiers existants`);
         setBusy(true);
-        try { alert(`Đã nhập ${await importZip(items[0].file, HOME, overwrite)} tệp`); }
+        try { alert(`${await importZip(items[0].file, HOME, overwrite)} fichier(s) importé(s)`); }
         catch(e: any) { alert(e.message); }
         finally { setBusy(false); }
     }
 
     async function reset() {
-        if(!confirm("ĐẶT LẠI MÁY sẽ XOÁ TOÀN BỘ tệp bạn đã tạo/sửa trong máy ảo và dựng lại từ ảnh gốc.\n\nNên xuất .zip trước. Tiếp tục?")) return;
-        if(prompt('Gõ chữ "XOA" để xác nhận đặt lại máy:') !== "XOA") return;
+        if(!confirm("RÉINITIALISER LA MACHINE va SUPPRIMER TOUS les fichiers créés ou modifiés et repartir de la machine d'origine.\n\nExportez un .zip avant si besoin. Continuer ?")) return;
+        if(prompt('Tapez le mot "EFFACER" pour confirmer la réinitialisation :') !== "EFFACER") return;
         await machine.factoryReset();
     }
 
     async function cacheAll() {
         if(!machine.manifest) return;
-        if(!confirm(`Tải toàn bộ ảnh Debian (~${formatSize(machine.manifest.compressed)}) vào bộ nhớ đệm để dùng offline hoàn toàn?`)) return;
-        setOffline("Đang đọc danh sách tệp...");
+        if(!confirm(`Télécharger toute la machine Debian (~${formatSize(machine.manifest.compressed)}) pour l'utiliser entièrement hors ligne ?`)) return;
+        setOffline("Lecture de la liste des fichiers...");
         try {
             const fsj = await (await fetch(IMAGE_URL + "fs.json?v=" + machine.manifest.version)).json();
             for(const f of ["bzImage", "initrd.img"]) await fetch(IMAGE_URL + f + "?v=" + machine.manifest.version);
@@ -83,21 +83,21 @@ export function SettingsApp() {
                         const r = await fetch(url);
                         if(r.ok) await cache.put(url, r);
                     }
-                    if(++done % 50 === 0) setOffline(`Đã tải ${done}/${names.size} tệp...`);
+                    if(++done % 50 === 0) setOffline(`${done}/${names.size} fichiers téléchargés...`);
                 }
             };
             await Promise.all(Array.from({ length: 8 }, worker));
-            setOffline(`Xong: ${names.size} tệp đã sẵn sàng offline.`);
+            setOffline(`Terminé : ${names.size} fichiers disponibles hors ligne.`);
         } catch(e: any) {
-            setOffline("Lỗi: " + e.message);
+            setOffline("Erreur : " + e.message);
         }
     }
 
     return (
         <div className="app-settings scroll">
             <section>
-                <h3>Giao diện (skin)</h3>
-                <p className="muted">Skin chỉ đổi màu sắc và biểu tượng. Hệ điều hành bên dưới luôn là Debian 12 (bookworm) i386.</p>
+                <h3>Apparence (thème)</h3>
+                <p className="muted">Le thème ne change que les couleurs et les icônes. Le système reste toujours Debian 12 (bookworm) i386.</p>
                 <div className="skins">
                     {SKINS.map(s => (
                         <button key={s.id} className={"skin-card skin-" + s.id + (prefs.skin === s.id ? " active" : "")}
@@ -108,12 +108,12 @@ export function SettingsApp() {
                         </button>
                     ))}
                 </div>
-                <label className="field">Cỡ chữ terminal
+                <label className="field">Taille du texte du terminal
                     <input type="range" min={10} max={28} value={prefs.termFontSize}
                            onChange={e => prefsStore.set({ termFontSize: +e.target.value })} />
                     <span>{prefs.termFontSize}px</span>
                 </label>
-                <label className="field">Cỡ chữ trình soạn thảo
+                <label className="field">Taille du texte de l'éditeur
                     <input type="range" min={10} max={28} value={prefs.editorFontSize}
                            onChange={e => prefsStore.set({ editorFontSize: +e.target.value })} />
                     <span>{prefs.editorFontSize}px</span>
@@ -121,51 +121,51 @@ export function SettingsApp() {
             </section>
 
             <section>
-                <h3>Dự án và dữ liệu</h3>
-                <p className="muted">Mọi thay đổi trên đĩa máy ảo được tự động lưu vào trình duyệt (IndexedDB) vài giây một lần.
-                    Dung lượng đang dùng: {usage || "?"}{machine.persist ? `, ${machine.persist.changedCount} mục khác ảnh gốc` : ""}.</p>
+                <h3>Fichiers et données</h3>
+                <p className="muted">Toutes les modifications du disque sont enregistrées automatiquement dans le navigateur (IndexedDB) toutes les quelques secondes.
+                    Espace utilisé : {usage || "?"}{machine.persist ? `, ${machine.persist.changedCount} élément(s) modifié(s)` : ""}.</p>
                 <div className="row-buttons">
-                    <button onClick={exportHome} disabled={busy || status.phase !== "ready"}>Xuất thư mục dự án ~/LTHT (.zip)</button>
-                    <button onClick={importHome} disabled={busy || status.phase !== "ready"}>Nhập .zip vào ~/</button>
+                    <button onClick={exportHome} disabled={busy || status.phase !== "ready"}>Exporter le dossier ~/LTHT (.zip)</button>
+                    <button onClick={importHome} disabled={busy || status.phase !== "ready"}>Importer un .zip dans ~/</button>
                 </div>
                 <div className="row-buttons">
-                    <button onClick={cacheAll} disabled={status.phase !== "ready"}>Tải toàn bộ ảnh để dùng offline</button>
+                    <button onClick={cacheAll} disabled={status.phase !== "ready"}>Télécharger la machine pour un usage hors ligne</button>
                     {offline && <span className="muted">{offline}</span>}
                 </div>
             </section>
 
             <section>
-                <h3>Máy ảo</h3>
-                <label className="field">Bộ nhớ RAM
+                <h3>Machine virtuelle</h3>
+                <label className="field">Mémoire vive (RAM)
                     <select value={mem} onChange={e => setMem(+e.target.value)}>
                         {[256, 384, 512, 768, 1024].map(m => <option key={m} value={m}>{m} MB</option>)}
                     </select>
                 </label>
-                <label className="field col">Mạng của máy ảo (relay v86)
-                    <input type="text" placeholder="để trống = không có mạng; vd. wss://relay.widgetry.org/ hoặc ws://localhost:8080/" value={relay}
+                <label className="field col">Réseau de la machine (relais v86)
+                    <input type="text" placeholder="vide = pas de réseau ; ex. wss://relay.widgetry.org/ ou ws://localhost:8080/" value={relay}
                            onChange={e => setRelay(e.target.value)} />
                 </label>
                 <div className="row-buttons">
-                    <button onClick={() => setRelay(PUBLIC_RELAY)} disabled={relay === PUBLIC_RELAY}>Relay công cộng (mặc định)</button>
-                    <button onClick={() => setRelay("")} disabled={!relay}>Tắt mạng</button>
+                    <button onClick={() => setRelay(PUBLIC_RELAY)} disabled={relay === PUBLIC_RELAY}>Relais public</button>
+                    <button onClick={() => setRelay("")} disabled={!relay}>Couper le réseau</button>
                 </div>
-                <p className="muted small">Mặc định máy ảo có mạng qua relay công cộng của dự án v86 ({PUBLIC_RELAY}):
-                    miễn phí, dùng chung, chậm và có thể quá tải. Khi bật, <b>mọi lưu lượng mạng của máy ảo đi qua relay đó</b>
-                    (không gồm tệp của bạn, trừ khi bạn tự gửi lên mạng). Máy tự lấy IP khi khởi động; nếu mất mạng, chạy
-                    <code>sudo ltht-net</code>. Kiểm tra: <code>curl -I https://deb.debian.org</code>. Có thể tự chạy relay riêng
-                    (wsproxy/wisp) và nhập URL ở trên. Tắt mạng thì <code>apt</code> sẽ báo lỗi rõ ràng.</p>
+                <p className="muted small">Le relais public du projet v86 ({PUBLIC_RELAY}) donne accès à Internet :
+                    gratuit, partagé, lent et parfois saturé. Quand il est activé, <b>tout le trafic réseau de la machine passe par ce relais</b>
+                    (pas vos fichiers, sauf si vous les envoyez vous-même). La machine obtient une adresse IP au démarrage ; si le réseau tombe, lancez
+                    <code>sudo ltht-net</code>. Test : <code>curl -I https://deb.debian.org</code>. Vous pouvez utiliser votre propre relais
+                    (wsproxy/wisp) en saisissant son URL ci-dessus. Sans réseau, <code>apt</code> affiche une erreur claire.</p>
                 <div className="row-buttons">
-                    <button className="primary" disabled={!vmChanged} onClick={applyVm}>Áp dụng và khởi động lại</button>
+                    <button className="primary" disabled={!vmChanged} onClick={applyVm}>Appliquer et redémarrer</button>
                     <button onClick={async () => { await machine.saveNow(); await machine.dropSnapshots(); location.reload(); }}>
-                        Khởi động lại từ đầu (giữ tệp)
+                        Redémarrer complètement (fichiers conservés)
                     </button>
                 </div>
             </section>
 
             <section className="danger-zone">
-                <h3>Đặt lại máy</h3>
-                <p className="muted">Xoá toàn bộ thay đổi và ảnh chụp, dựng lại máy từ ảnh Debian gốc (kèm thư mục mẫu ~/LTHT).</p>
-                <button className="danger" onClick={reset}>Đặt lại máy...</button>
+                <h3>Réinitialiser la machine</h3>
+                <p className="muted">Supprime toutes les modifications et repart de la machine Debian d'origine.</p>
+                <button className="danger" onClick={reset}>Réinitialiser la machine...</button>
             </section>
         </div>
     );

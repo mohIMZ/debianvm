@@ -12,11 +12,11 @@ import {
 import { showMenu, type MenuItem } from "../Menu";
 
 const PLACES = [
-    { label: "Thư mục nhà", path: HOME },
+    { label: "Dossier personnel", path: HOME },
     { label: "LTHT", path: HOME + "/LTHT" },
     { label: "Lab1", path: HOME + "/LTHT/Lab1" },
     { label: "Lab2", path: HOME + "/LTHT/Lab2" },
-    { label: "Hệ thống tệp ( / )", path: "/" },
+    { label: "Système de fichiers ( / )", path: "/" },
     { label: "/tmp (trong RAM)", path: "/tmp" },
     { label: "/usr/include", path: "/usr/include" },
 ];
@@ -24,7 +24,7 @@ const PLACES = [
 const DND_TYPE = "application/x-ltht-paths";
 
 function report(e: any) {
-    alert(e instanceof FsError ? e.message : "Lỗi: " + (e && e.message || e));
+    alert(e instanceof FsError ? e.message : "Erreur : " + (e && e.message || e));
 }
 
 function isExecutable(e: Entry) {
@@ -55,7 +55,7 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
     const lastClicked = useRef<string | null>(null);
 
     useEffect(() => { if(initialPath) go(initialPath, false); }, [initialPath, nav]);
-    useEffect(() => { wm.setTitle(winId, `${cwd === HOME ? "Thư mục nhà" : basename(cwd) || "/"} - Tệp`); }, [cwd, winId]);
+    useEffect(() => { wm.setTitle(winId, `${cwd === HOME ? "Dossier personnel" : basename(cwd) || "/"} - Fichiers`); }, [cwd, winId]);
 
     const ready = status.phase === "ready" && machine.gfs;
     const { entries, error } = useMemo(() => {
@@ -65,7 +65,7 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
             if(!prefs.showHidden) list = list.filter(e => !e.name.startsWith("."));
             const isDir = (e: Entry) => (e.type === "dir" || (e.type === "link" && e.targetType === "dir")) ? 0 : 1;
             list.sort((a, b) => isDir(a) - isDir(b) || (sort.key === "name"
-                ? a.name.localeCompare(b.name, "vi", { numeric: true })
+                ? a.name.localeCompare(b.name, "fr", { numeric: true })
                 : (a[sort.key] - b[sort.key])) * sort.dir);
             return { entries: list, error: null };
         } catch(e: any) {
@@ -122,8 +122,8 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
     const g = () => machine.gfs!;
 
     function newFolder() {
-        run("Tạo thư mục", () => {
-            const name = g().uniqueName(cwd, "Thư mục mới");
+        run("Créer un dossier", () => {
+            const name = g().uniqueName(cwd, "Nouveau dossier");
             g().mkdir(join(cwd, name));
             setSelected(new Set([join(cwd, name)]));
             setRenaming(join(cwd, name));
@@ -131,7 +131,7 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
     }
 
     function newFile() {
-        run("Tạo tệp", async () => {
+        run("Créer un fichier", async () => {
             const name = g().uniqueName(cwd, "tep-moi", ".c");
             await g().write(join(cwd, name), "");
             setSelected(new Set([join(cwd, name)]));
@@ -143,23 +143,23 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
         setRenaming(null);
         newName = newName.trim();
         if(!newName || newName === basename(path)) return;
-        if(newName.includes("/")) { alert("Tên không được chứa dấu /"); return; }
-        await run("Đổi tên", () => g().rename(path, join(dirname(path), newName)));
+        if(newName.includes("/")) { alert("Le nom ne doit pas contenir de /"); return; }
+        await run("Renommer", () => g().rename(path, join(dirname(path), newName)));
         setSelected(new Set([join(dirname(path), newName)]));
     }
 
     function remove(paths: string[]) {
         if(!paths.length) return;
         const names = paths.map(p => basename(p)).join(", ");
-        if(!confirm(`Xoá vĩnh viễn ${paths.length > 1 ? paths.length + " mục" : `"${names}"`}?\n(Giống lệnh rm -r, không có thùng rác.)`)) return;
-        run("Xoá", () => { for(const p of paths) g().remove(p); setSelected(new Set()); });
+        if(!confirm(`Supprimer définitivement ${paths.length > 1 ? paths.length + " éléments" : `"${names}"`} ?\n(Comme la commande rm -r : il n'y a pas de corbeille.)`)) return;
+        run("Supprimer", () => { for(const p of paths) g().remove(p); setSelected(new Set()); });
     }
 
     async function moveInto(paths: string[], dir: string, copy: boolean) {
-        await run(copy ? "Sao chép" : "Di chuyển", async () => {
+        await run(copy ? "Copier" : "Déplacer", async () => {
             for(const p of paths) {
                 if(dirname(p) === normalize(dir) && !copy) continue;
-                const dest = join(dir, copy && dirname(p) === normalize(dir) ? g().uniqueName(dir, basename(p) + " (bản sao)") : basename(p));
+                const dest = join(dir, copy && dirname(p) === normalize(dir) ? g().uniqueName(dir, basename(p) + " (copie)") : basename(p));
                 if(copy) await g().copy(p, dest); else await g().rename(p, dest);
             }
         });
@@ -167,20 +167,20 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
 
     async function upload(dirMode: boolean) {
         const items = await pickFiles({ directory: dirMode });
-        if(items.length) await run("Tải lên", () => uploadFiles(items, cwd));
+        if(items.length) await run("Envoyer", () => uploadFiles(items, cwd));
     }
 
     async function exportZip(dir = cwd) {
-        await run("Nén zip", async () => downloadBlob(await zipFolder(dir), (basename(dir) || "root") + ".zip"));
+        await run("Compresser en zip", async () => downloadBlob(await zipFolder(dir), (basename(dir) || "root") + ".zip"));
     }
 
     async function importZipHere() {
         const items = await pickFiles({ accept: ".zip,application/zip" });
         if(!items.length) return;
-        const overwrite = confirm("Ghi đè các tệp trùng tên?\nOK = ghi đè, Huỷ = giữ tệp đang có");
-        await run("Giải nén", async () => {
+        const overwrite = confirm("Remplacer les fichiers de même nom ?\nOK = remplacer, Annuler = garder les fichiers existants");
+        await run("Décompresser", async () => {
             const n = await importZip(items[0].file, cwd, overwrite);
-            alert(`Đã giải nén ${n} tệp vào ${cwd}`);
+            alert(`${n} fichier(s) décompressé(s) dans ${cwd}`);
         });
     }
 
@@ -216,7 +216,7 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
         }
         if(ev.dataTransfer.types.includes("Files")) {
             const items = await collectDropped(ev.dataTransfer);
-            await run("Tải lên", () => uploadFiles(items, target));
+            await run("Envoyer", () => uploadFiles(items, target));
         }
     }
 
@@ -229,30 +229,30 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
         const items: MenuItem[] = [];
         if(e) {
             const isDir = e.type === "dir" || (e.type === "link" && e.targetType === "dir");
-            items.push({ label: isDir ? "Mở" : "Mở bằng Trình soạn thảo", action: () => isDir ? open(e) : openEditor(e.path) });
+            items.push({ label: isDir ? "Ouvrir" : "Ouvrir avec l'éditeur", action: () => isDir ? open(e) : openEditor(e.path) });
             const cmd = !isDir && buildCommand(e.path);
-            if(cmd) items.push({ label: "Biên dịch & chạy", hint: cmd, action: () => runInTerminal(cmd) });
-            if(isExecutable(e)) items.push({ label: "Chạy trong terminal", action: () => runInTerminal(`cd ${shq(dirname(e.path))} && ./${shq(e.name)}`) });
+            if(cmd) items.push({ label: "Compiler et exécuter", hint: cmd, action: () => runInTerminal(cmd) });
+            if(isExecutable(e)) items.push({ label: "Exécuter dans le terminal", action: () => runInTerminal(`cd ${shq(dirname(e.path))} && ./${shq(e.name)}`) });
             items.push({ sep: true });
-            items.push({ label: "Đổi tên", hint: "F2", disabled: paths.length !== 1, action: () => setRenaming(e.path) });
-            items.push({ label: isDir ? "Tải xuống (.zip)" : "Tải xuống", action: () => run("Tải xuống", () => downloadEntry(e.path)) });
-            items.push({ label: "Nhân bản", action: () => moveInto(paths, cwd, true) });
-            items.push({ label: (e.mode & 0o111) ? "Bỏ quyền thực thi (chmod -x)" : "Cho phép thực thi (chmod +x)",
+            items.push({ label: "Renommer", hint: "F2", disabled: paths.length !== 1, action: () => setRenaming(e.path) });
+            items.push({ label: isDir ? "Télécharger (.zip)" : "Télécharger", action: () => run("Télécharger", () => downloadEntry(e.path)) });
+            items.push({ label: "Dupliquer", action: () => moveInto(paths, cwd, true) });
+            items.push({ label: (e.mode & 0o111) ? "Retirer le droit d'exécution (chmod -x)" : "Autoriser l'exécution (chmod +x)",
                          disabled: e.type !== "file",
                          action: () => run("chmod", () => g().chmod(e.path, (e.mode & 0o111) ? e.mode & ~0o111 : e.mode | 0o111)) });
             items.push({ sep: true });
-            items.push({ label: "Xoá", hint: "Delete", danger: true, action: () => remove(paths) });
+            items.push({ label: "Supprimer", hint: "Suppr", danger: true, action: () => remove(paths) });
         } else {
-            items.push({ label: "Thư mục mới", action: newFolder });
-            items.push({ label: "Tệp mới", action: newFile });
+            items.push({ label: "Nouveau dossier", action: newFolder });
+            items.push({ label: "Nouveau fichier", action: newFile });
             items.push({ sep: true });
-            items.push({ label: "Tải tệp lên...", action: () => upload(false) });
-            items.push({ label: "Tải thư mục lên...", action: () => upload(true) });
-            items.push({ label: "Nhập .zip vào đây...", action: importZipHere });
-            items.push({ label: "Xuất thư mục này (.zip)", action: () => exportZip() });
+            items.push({ label: "Envoyer des fichiers...", action: () => upload(false) });
+            items.push({ label: "Envoyer un dossier...", action: () => upload(true) });
+            items.push({ label: "Importer un .zip ici...", action: importZipHere });
+            items.push({ label: "Exporter ce dossier (.zip)", action: () => exportZip() });
             items.push({ sep: true });
-            items.push({ label: "Mở terminal tại đây", action: () => runInTerminal(`cd ${shq(cwd)}`) });
-            items.push({ label: prefs.showHidden ? "Ẩn tệp ẩn" : "Hiện tệp ẩn", hint: "Ctrl+H", action: () => prefsStore.set({ showHidden: !prefs.showHidden }) });
+            items.push({ label: "Ouvrir un terminal ici", action: () => runInTerminal(`cd ${shq(cwd)}`) });
+            items.push({ label: prefs.showHidden ? "Masquer les fichiers cachés" : "Afficher les fichiers cachés", hint: "Ctrl+H", action: () => prefsStore.set({ showHidden: !prefs.showHidden }) });
         }
         showMenu(ev.clientX, ev.clientY, items);
     }
@@ -277,8 +277,8 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
     return (
         <div className="app-files" tabIndex={0} onKeyDown={onKey}>
             <div className="toolbar">
-                <button onClick={back} disabled={!history.length} title="Quay lại">◀</button>
-                <button onClick={() => go(dirname(cwd))} disabled={cwd === "/"} title="Lên thư mục cha (Backspace)">▲</button>
+                <button onClick={back} disabled={!history.length} title="Retour">◀</button>
+                <button onClick={() => go(dirname(cwd))} disabled={cwd === "/"} title="Dossier parent (Retour arrière)">▲</button>
                 {editingPath !== null ? (
                     <input className="pathbar" autoFocus value={editingPath}
                            onChange={e => setEditingPath(e.target.value)}
@@ -288,22 +288,22 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
                                if(e.key === "Escape") setEditingPath(null);
                            }} />
                 ) : (
-                    <div className="crumbs" onDoubleClick={() => setEditingPath(cwd)} title="Nhấp đúp để gõ đường dẫn">
+                    <div className="crumbs" onDoubleClick={() => setEditingPath(cwd)} title="Double-cliquer pour saisir un chemin">
                         {crumbs.map((c, i) => {
                             const p = crumbs.slice(0, i + 1).join("/") || "/";
                             return <button key={i} className="crumb" onClick={() => go(p)}
                                            onDragOver={ev => onDragOver(p, ev)} onDrop={ev => onDrop(p, ev)}>{i === 0 ? "/" : c}</button>;
                         })}
-                        <button className="crumb edit" onClick={() => setEditingPath(cwd)} title="Gõ đường dẫn">✎</button>
+                        <button className="crumb edit" onClick={() => setEditingPath(cwd)} title="Saisir un chemin">✎</button>
                     </div>
                 )}
                 <span className="grow" />
-                <button onClick={newFolder} title="Thư mục mới">+ Thư mục</button>
-                <button onClick={newFile} title="Tệp mới">+ Tệp</button>
-                <button onClick={() => upload(false)} title="Tải tệp từ máy thật lên thư mục này">Tải lên</button>
-                <button onClick={() => selected.size ? [...selected].forEach(p => run("Tải xuống", () => downloadEntry(p))) : exportZip()}
-                        title="Tải mục đã chọn xuống (thư mục được nén .zip)">Tải xuống</button>
-                <button onClick={() => runInTerminal(`cd ${shq(cwd)}`)} title="Mở terminal tại thư mục này">Terminal</button>
+                <button onClick={newFolder} title="Nouveau dossier">+ Dossier</button>
+                <button onClick={newFile} title="Nouveau fichier">+ Fichier</button>
+                <button onClick={() => upload(false)} title="Envoyer des fichiers de l'ordinateur dans ce dossier">Envoyer</button>
+                <button onClick={() => selected.size ? [...selected].forEach(p => run("Télécharger", () => downloadEntry(p))) : exportZip()}
+                        title="Télécharger la sélection (les dossiers sont compressés en .zip)">Télécharger</button>
+                <button onClick={() => runInTerminal(`cd ${shq(cwd)}`)} title="Ouvrir un terminal dans ce dossier">Terminal</button>
             </div>
             <div className="files-main">
                 <nav className="sidebar">
@@ -314,7 +314,7 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
                         </button>
                     ))}
                     <div className="sidebar-note">
-                        Kéo tệp từ máy thật vào đây để tải lên. Kéo mục vào thư mục để di chuyển (giữ Ctrl để sao chép).
+                        Glissez des fichiers de l'ordinateur ici pour les envoyer. Glissez un élément sur un dossier pour le déplacer (Ctrl pour copier).
                     </div>
                 </nav>
                 <div className={"filelist" + (dropTarget === cwd ? " drop" : "")}
@@ -323,14 +323,14 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
                      onDragOver={ev => onDragOver(cwd, ev)} onDragLeave={() => setDropTarget(null)}
                      onDrop={ev => onDrop(cwd, ev)}>
                     <div className="row head">
-                        <span className="c-name" onClick={() => sortBy("name")}>Tên{arrow("name")}</span>
-                        <span className="c-size" onClick={() => sortBy("size")}>Kích thước{arrow("size")}</span>
-                        <span className="c-time" onClick={() => sortBy("mtime")}>Sửa đổi{arrow("mtime")}</span>
-                        <span className="c-mode">Quyền</span>
+                        <span className="c-name" onClick={() => sortBy("name")}>Nom{arrow("name")}</span>
+                        <span className="c-size" onClick={() => sortBy("size")}>Taille{arrow("size")}</span>
+                        <span className="c-time" onClick={() => sortBy("mtime")}>Modifié{arrow("mtime")}</span>
+                        <span className="c-mode">Droits</span>
                     </div>
-                    {!ready && <div className="empty">Đang chờ máy ảo khởi động...</div>}
+                    {!ready && <div className="empty">En attente du démarrage de la machine...</div>}
                     {error && <div className="empty error">{error}</div>}
-                    {ready && !error && !entries.length && <div className="empty">Thư mục trống. Chuột phải để tạo mới hoặc kéo tệp vào đây.</div>}
+                    {ready && !error && !entries.length && <div className="empty">Dossier vide. Clic droit pour créer, ou glissez des fichiers ici.</div>}
                     {entries.map(e => {
                         const isDir = e.type === "dir" || (e.type === "link" && e.targetType === "dir");
                         return (
@@ -360,7 +360,7 @@ export function FilesApp({ winId, path: initialPath, nav }: { winId: string, pat
                 </div>
             </div>
             <div className="statusbar">
-                <span>{entries.length} mục{selected.size ? `, đã chọn ${selected.size}` : ""}</span>
+                <span>{entries.length} élément(s){selected.size ? `, ${selected.size} sélectionné(s)` : ""}</span>
                 <span className="grow" />
                 {busy && <span className="muted">{busy}...</span>}
                 <span className="muted mono">{cwd}</span>
