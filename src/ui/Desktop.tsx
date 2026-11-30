@@ -1,18 +1,18 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useWindows, wm, type AppKind, type Win } from "./wm";
 import { WindowFrame } from "./WindowFrame";
 import { MenuHost } from "./Menu";
 import { usePrefs, SKINS } from "./prefs";
-import { useMachineStatus, useNow } from "./hooks";
+import { useFsVersion, useMachineStatus, useNow } from "./hooks";
 import { machine } from "../vm/machine";
-import { HOME } from "../vm/guestfs";
+import { HOME, type Entry } from "../vm/guestfs";
 import { IconEditor, IconFolder, IconHelp, IconLog, IconPenguin, IconSettings, IconTerminal, SkinLogo } from "./icons";
 import { TerminalApp } from "./apps/TerminalApp";
 import { FilesApp } from "./apps/FilesApp";
 import { EditorApp } from "./apps/EditorApp";
 import { SettingsApp } from "./apps/SettingsApp";
 import { AboutApp, LogApp } from "./apps/AboutApp";
-import { openEditor, openFiles, openTerminal } from "./actions";
+import { openEditor, openFiles, openPath, openTerminal } from "./actions";
 
 const ICONS: Record<AppKind, (s?: number) => ReactNode> = {
     terminal: (s = 16) => <IconTerminal size={s} />,
@@ -64,8 +64,25 @@ function useFullscreen() {
 }
 
 function newEditor() {
-    const name = prompt("Tên tệp mới trong ~/LTHT (vd. Lab1/bai1.c hoặc Lab2/bai1.s):", "Lab1/bai1.c");
-    if(name) openEditor(HOME + "/LTHT/" + name.replace(/^\/+/, ""));
+    const name = prompt("Nom du nouveau fichier dans votre dossier personnel (ex. notes.txt ou Desktop/notes.txt) :", "notes.txt");
+    if(name) openEditor(HOME + "/" + name.replace(/^\/+/, ""));
+}
+
+/** Dossier ~/Desktop : tout ce qui y est créé (terminal ou explorateur) s'affiche sur le bureau. */
+const DESKTOP_DIR = HOME + "/Desktop";
+
+function useDesktopEntries(ready: boolean): Entry[] {
+    const ver = useFsVersion();
+    return useMemo(() => {
+        if(!ready || !machine.gfs) return [];
+        try {
+            if(!machine.gfs.stat(DESKTOP_DIR)) machine.gfs.mkdirp(DESKTOP_DIR);
+            const isDir = (e: Entry) => (e.type === "dir" || (e.type === "link" && e.targetType === "dir")) ? 0 : 1;
+            return machine.gfs.list(DESKTOP_DIR)
+                .filter(e => !e.name.startsWith("."))
+                .sort((a, b) => isDir(a) - isDir(b) || a.name.localeCompare(b.name, "fr", { numeric: true }));
+        } catch { return []; }
+    }, [ready, ver]);
 }
 
 export function Desktop() {
@@ -77,6 +94,7 @@ export function Desktop() {
     const [saved, setSaved] = useState<number | null>(null);
     const top = wm.topId();
     const fullscreen = useFullscreen();
+    const desktopEntries = useDesktopEntries(status.phase === "ready");
 
     useEffect(() => { document.documentElement.dataset.skin = prefs.skin; }, [prefs.skin]);
     useEffect(() => {
@@ -92,8 +110,8 @@ export function Desktop() {
 
     const launchers: Array<{ app: AppKind, label: string, run: () => void }> = [
         { app: "terminal", label: "Terminal", run: openTerminal },
-        { app: "files", label: "Tệp", run: () => openFiles() },
-        { app: "editor", label: "Trình soạn thảo", run: newEditor },
+        { app: "files", label: "Fichiers", run: () => openFiles() },
+        { app: "editor", label: "Éditeur", run: newEditor },
     ];
 
     const phaseClass = status.phase === "ready" ? "ok" : status.phase === "error" ? "err" : "busy";
@@ -105,7 +123,7 @@ export function Desktop() {
             <div className="wallpaper-mark" aria-hidden>
                 <IconPenguin size={150} />
                 <span className="wm-title">TuxLab</span>
-                <span className="wm-sub">Debian GNU/Linux · i386 · in your browser</span>
+                <span className="wm-sub">Debian GNU/Linux · i386 · dans votre navigateur</span>
             </div>
             <a className="watermark" href="https://github.com/h2n07" target="_blank" rel="noreferrer" title="github.com/h2n07">
                 <GitHubMark size={18} />
@@ -116,20 +134,19 @@ export function Desktop() {
                     <IconTerminal size={44} /><span>Terminal</span>
                 </button>
                 <button className="dicon" onDoubleClick={() => openFiles()}>
-                    <IconFolder size={44} /><span>Thư mục nhà</span>
+                    <IconFolder size={44} /><span>Dossier personnel</span>
                 </button>
-                <button className="dicon" onDoubleClick={() => openFiles(HOME + "/LTHT")}>
-                    <IconFolder size={44} /><span>LTHT</span>
+                <button className="dicon" onDoubleClick={() => wm.open("about", {}, "Aide et informations")}>
+                    <IconHelp size={44} /><span>Aide</span>
                 </button>
-                <button className="dicon" onDoubleClick={() => openEditor(HOME + "/LTHT/Lab1/Lab1-template.cpp")}>
-                    <IconEditor size={44} /><span>Lab1-template.cpp</span>
-                </button>
-                <button className="dicon" onDoubleClick={() => openEditor(HOME + "/LTHT/Lab2/example.s")}>
-                    <IconEditor size={44} /><span>example.s</span>
-                </button>
-                <button className="dicon" onDoubleClick={() => wm.open("about", {}, "Hướng dẫn và thông tin")}>
-                    <IconHelp size={44} /><span>Hướng dẫn</span>
-                </button>
+                {desktopEntries.map(e => {
+                    const dir = e.type === "dir" || (e.type === "link" && e.targetType === "dir");
+                    return (
+                        <button key={e.path} className="dicon" title={e.path} onDoubleClick={() => openPath(e)}>
+                            {dir ? <IconFolder size={44} /> : <IconEditor size={44} />}<span>{e.name}</span>
+                        </button>
+                    );
+                })}
             </div>
 
             {wins.map(w => (
@@ -140,9 +157,9 @@ export function Desktop() {
 
             {status.phase === "error" && (
                 <div className="boot-error">
-                    <b>Không khởi động được máy ảo</b>
+                    <b>Impossible de démarrer la machine virtuelle</b>
                     <p>{status.message}</p>
-                    <button onClick={() => location.reload()}>Thử lại</button>
+                    <button onClick={() => location.reload()}>Réessayer</button>
                 </div>
             )}
 
@@ -152,14 +169,13 @@ export function Desktop() {
                         <div><b>TuxLab</b><div className="muted small">Debian 12 i386 · {skinName}</div></div></div>
                     {[
                         { icon: ICONS.terminal(22), label: "Terminal", run: openTerminal },
-                        { icon: ICONS.files(22), label: "Tệp", run: () => openFiles() },
-                        { icon: ICONS.editor(22), label: "Trình soạn thảo (tệp mới)", run: newEditor },
-                        { icon: ICONS.files(22), label: "Lab 1 (C/C++)", run: () => openFiles(HOME + "/LTHT/Lab1") },
-                        { icon: ICONS.files(22), label: "Lab 2 (Assembly)", run: () => openFiles(HOME + "/LTHT/Lab2") },
-                        { icon: ICONS.settings(22), label: "Cài đặt, xuất/nhập .zip, đặt lại máy", run: () => wm.open("settings", {}, "Cài đặt") },
-                        { icon: ICONS.log(22), label: "Nhật ký khởi động", run: () => wm.open("log", {}, "Nhật ký khởi động (ttyS0)") },
-                        { icon: ICONS.about(22), label: "Hướng dẫn và thông tin", run: () => wm.open("about", {}, "Hướng dẫn và thông tin") },
-                        { icon: <span className="fs-ico">⛶</span>, label: fullscreen ? "Thoát toàn màn hình" : "Toàn màn hình", run: toggleFullscreen },
+                        { icon: ICONS.files(22), label: "Fichiers", run: () => openFiles() },
+                        { icon: ICONS.editor(22), label: "Éditeur (nouveau fichier)", run: newEditor },
+                        { icon: ICONS.files(22), label: "Bureau (~/Desktop)", run: () => openFiles(DESKTOP_DIR) },
+                        { icon: ICONS.settings(22), label: "Paramètres, export/import .zip, réinitialisation", run: () => wm.open("settings", {}, "Paramètres") },
+                        { icon: ICONS.log(22), label: "Journal de démarrage", run: () => wm.open("log", {}, "Journal de démarrage (ttyS0)") },
+                        { icon: ICONS.about(22), label: "Aide et informations", run: () => wm.open("about", {}, "Aide et informations") },
+                        { icon: <span className="fs-ico">⛶</span>, label: fullscreen ? "Quitter le plein écran" : "Plein écran", run: toggleFullscreen },
                     ].map((it, i) => (
                         <button key={i} onClick={() => { setMenuOpen(false); it.run(); }}>{it.icon}<span>{it.label}</span></button>
                     ))}
@@ -167,7 +183,7 @@ export function Desktop() {
             )}
 
             <div className="taskbar">
-                <button className={"start" + (menuOpen ? " open" : "")} title="Ứng dụng"
+                <button className={"start" + (menuOpen ? " open" : "")} title="Applications"
                         onPointerDown={e => e.stopPropagation()} onClick={() => setMenuOpen(o => !o)}>
                     <SkinLogo skin={prefs.skin} size={24} />
                 </button>
@@ -185,17 +201,17 @@ export function Desktop() {
                 </div>
                 <div className="tray">
                     <span className={"vmstate " + phaseClass} title={status.message}
-                          onClick={() => wm.open("about", {}, "Hướng dẫn và thông tin")}>
-                        <i />{status.phase === "ready" ? "Debian i386" : status.phase === "error" ? "Lỗi" : (status.message || "Đang chuẩn bị...").slice(0, 46)}
+                          onClick={() => wm.open("about", {}, "Aide et informations")}>
+                        <i />{status.phase === "ready" ? "Debian i386" : status.phase === "error" ? "Erreur" : (status.message || "Préparation...").slice(0, 46)}
                         {status.progress !== undefined && status.phase !== "ready" && <progress value={status.progress} max={1} />}
                     </span>
                     {status.phase === "ready" && (
-                        <span className="saved" title={machine.persist?.lastError ? "Lỗi lưu: " + machine.persist.lastError : "Đĩa máy ảo được tự động lưu vào trình duyệt"}>
-                            {machine.persist?.lastError ? "⚠ Lỗi lưu" : saved ? "✓ Đã lưu" : "Đang lưu"}
+                        <span className="saved" title={machine.persist?.lastError ? "Erreur d'enregistrement : " + machine.persist.lastError : "Le disque de la machine est enregistré automatiquement dans le navigateur"}>
+                            {machine.persist?.lastError ? "⚠ Erreur d'enregistrement" : saved ? "✓ Enregistré" : "Enregistrement..."}
                         </span>
                     )}
-                    <button className="fsbtn" onClick={toggleFullscreen} title={fullscreen ? "Thoát toàn màn hình (Esc)" : "Toàn màn hình"}
-                            aria-label="Toàn màn hình">
+                    <button className="fsbtn" onClick={toggleFullscreen} title={fullscreen ? "Quitter le plein écran (Échap)" : "Plein écran"}
+                            aria-label="Plein écran">
                         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
                             {fullscreen
                                 ? <path d="M7 2v5H2M11 2v5h5M7 16v-5H2M11 16v-5h5" />

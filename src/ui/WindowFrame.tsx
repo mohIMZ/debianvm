@@ -83,13 +83,13 @@ export function WindowFrame({ win, active, icon, children }: {
                 <span className="title-icon">{icon}</span>
                 <span className="title-text">{win.title}</span>
                 <div className="title-buttons">
-                    <button title="Thu nhỏ" aria-label="Thu nhỏ" onClick={() => wm.minimize(win.id)}>
+                    <button title="Réduire" aria-label="Réduire" onClick={() => wm.minimize(win.id)}>
                         <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 8h8" stroke="currentColor" strokeWidth="1.5" /></svg>
                     </button>
-                    <button title={win.maximized ? "Khôi phục" : "Phóng to"} aria-label="Phóng to" onClick={() => wm.toggleMax(win.id)}>
+                    <button title={win.maximized ? "Restaurer" : "Agrandir"} aria-label="Agrandir" onClick={() => wm.toggleMax(win.id)}>
                         <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
                     </button>
-                    <button className="close" title="Đóng" aria-label="Đóng" onClick={() => wm.requestClose(win.id)}>
+                    <button className="close" title="Fermer" aria-label="Fermer" onClick={() => wm.requestClose(win.id)}>
                         <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" strokeWidth="1.5" /></svg>
                     </button>
                 </div>
