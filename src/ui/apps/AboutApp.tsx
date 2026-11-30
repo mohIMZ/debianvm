@@ -14,7 +14,7 @@ export function AboutApp() {
     );
     return (
         <div className="app-about scroll">
-            <h2>TuxLab — une vraie machine Linux dans le navigateur</h2>
+            <h2>DebianVM — une vraie machine Linux dans le navigateur</h2>
             <p>
                 C'est un vrai système <b>Debian GNU/Linux 12 (bookworm), architecture i386 (32 bits)</b>, qui fonctionne dans le
                 navigateur grâce à l'émulateur x86 <a href="https://github.com/copy/v86" target="_blank" rel="noreferrer">v86</a> (WebAssembly).
@@ -55,7 +55,7 @@ export function AboutApp() {
                 <li>Debian GNU/Linux 12 : chaque paquet a sa licence, voir <code>/usr/share/doc/*/copyright</code> dans la machine.
                     Noyau Linux (GPLv2). Sources sur <a href="https://sources.debian.org/" target="_blank" rel="noreferrer">sources.debian.org</a> et snapshot.debian.org.</li>
                 <li>xterm.js (MIT), CodeMirror 6 (MIT), React (MIT), fflate (MIT), Workbox (MIT).</li>
-                <li>TuxLab est développé par <a href="https://github.com/h2n07" target="_blank" rel="noreferrer">h2n07</a>, code source sur <a href="https://github.com/h2n07/tuxlab" target="_blank" rel="noreferrer">github.com/h2n07/tuxlab</a> (MIT). Version française adaptée pour la classe.</li>
+                <li>DebianVM est basé sur TuxLab, développé par <a href="https://github.com/h2n07" target="_blank" rel="noreferrer">h2n07</a>, code source sur <a href="https://github.com/h2n07/tuxlab" target="_blank" rel="noreferrer">github.com/h2n07/tuxlab</a> (MIT). Version française adaptée pour la classe.</li>
                 <li>Ce n'est pas un produit de Debian, Canonical, Offensive Security ou Red Hat.</li>
             </ul>
         </div>
